@@ -100,7 +100,7 @@ let audioCtx = null;
 const obstacleMats = {
   virus: mat(0x9f245f, 0xff256b, 1.4, 0.22),
   firewall: mat(0x982b35, 0xff3b50, 1.2, 0.25),
-  malware: mat(0x6739ae, 0xa34cff, 1.0, 0.28),
+  malware: mat(0xff263f, 0xff263f, 1.4, 0.22),
   data: mat(0x19acac, 0x38fff0, 1.8, 0.16)
 };
 function tone(freq = 440, duration = .08, type = "sine", volume = .035) {
@@ -130,20 +130,21 @@ function makeObjectLabel(text, color) {
 function makeObstacle(type, laneIndex, z) {
   const group = new THREE.Group(); group.position.set(lanes[laneIndex], 0, z);
   if (type === "data") {
-    const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.43, 0), obstacleMats.data);
-    core.position.y = 1.1; core.castShadow = true; group.add(core);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.035, 6, 24), mat(0x34fff2, 0x34fff2, 1.3));
-    ring.position.y = 1.1; group.add(ring);
+    // Blue round data coin, like a classic runner-game collectible.
+    const coin = new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.12,32), obstacleMats.data);
+    coin.rotation.x=Math.PI/2; coin.position.y=1.05; coin.castShadow=true; group.add(coin);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.34,.035,8,32),mat(0x78dfff,0x35aaff,1.8));
+    rim.position.set(0,1.05,-.065); group.add(rim);
   } else if (type === "magnet" || type === "shield" || type === "boost") {
-    const colors = { magnet: 0x55aaff, shield: 0x55f5cf, boost: 0xffc45c };
-    const glow = mat(colors[type], colors[type], 2.1, 0.18);
+    const colors = { magnet: 0xf4fbff, shield: 0xf4fbff, boost: 0xf4fbff };
+    const glow = mat(colors[type], 0xffffff, 1.25, 0.18);
     if(type==="magnet"){
       // Horseshoe magnet: two coloured poles joined by a curved metal bar.
       const left=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.62,12),glow); left.position.set(-.24,1.05,0); group.add(left);
       const right=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.62,12),glow); right.position.set(.24,1.05,0); group.add(right);
       const bridge=new THREE.Mesh(new THREE.TorusGeometry(.24,.11,10,20,Math.PI),glow); bridge.rotation.z=Math.PI; bridge.position.set(0,1.34,0); group.add(bridge);
-      const poleL=new THREE.Mesh(new THREE.BoxGeometry(.19,.12,.2),mat(0xff647b,0xff647b,1.3)); poleL.position.set(-.24,.72,0); group.add(poleL);
-      const poleR=new THREE.Mesh(new THREE.BoxGeometry(.19,.12,.2),mat(0x65c8ff,0x65c8ff,1.3)); poleR.position.set(.24,.72,0); group.add(poleR);
+      const poleL=new THREE.Mesh(new THREE.BoxGeometry(.19,.12,.2),glow); poleL.position.set(-.24,.72,0); group.add(poleL);
+      const poleR=new THREE.Mesh(new THREE.BoxGeometry(.19,.12,.2),glow); poleR.position.set(.24,.72,0); group.add(poleR);
     } else if(type==="shield"){
       const shape=new THREE.Shape(); shape.moveTo(0,.52); shape.lineTo(.43,.34); shape.lineTo(.36,-.18); shape.lineTo(0,-.55); shape.lineTo(-.36,-.18); shape.lineTo(-.43,.34); shape.closePath();
       const shieldMesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),glow); shieldMesh.position.y=1.2; group.add(shieldMesh);
@@ -162,14 +163,6 @@ function makeObstacle(type, laneIndex, z) {
       post.rotation.z=x<0?-.08:.08;
     }
     group.add(makeObjectLabel("FIREWALL // JUMP",0xff6678));
-  } else if (type === "malware") {
-    // Purple infected software block with a clear skull-like warning mark: slide under the hazard beam instead.
-    addBox(group, [1.12, 1.42, .92], obstacleMats.malware, [0, .72, 0]);
-    for (let i=0;i<3;i++) { const spike = new THREE.Mesh(new THREE.ConeGeometry(.16,.42,5), obstacleMats.malware); spike.position.set((i-1)*.3,1.58,0); group.add(spike); }
-    const eyeMat=mat(0xf2d9ff,0xd58aff,1.6);
-    for(const x of [-.22,.22]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.085,8,8),eyeMat);eye.position.set(x,.82,-.48);group.add(eye);}
-    const mouth=addBox(group,[.3,.07,.04],eyeMat,[0,.57,-.49]);
-    group.add(makeObjectLabel("MALWARE // SLIDE",0xc58aff));
   } else {
     // Spiky red infected orb, visually distinct from the rectangular malware block.
     const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(.62, 1), obstacleMats.virus);
@@ -195,7 +188,7 @@ function spawnWave() {
   const primary = Math.floor(Math.random()*3);
   const roll = Math.random();
   // Never place a second immediate obstacle directly beside the required dodge.
-  const type = roll < .22 ? "data" : roll < .49 ? "virus" : roll < .76 ? "malware" : "firewall";
+  const type = roll < .28 ? "data" : roll < .64 ? "virus" : "firewall";
   makeObstacle(type, primary, -56);
   if (Math.random() < Math.min(.42, .16 + (difficultyLevel - 1) * .025) && type !== "data") {
     const free = [0,1,2].filter(n => n !== primary);
@@ -245,15 +238,13 @@ function endRun() {
 }
 function move(dir) { if (state !== "running") return; lane = THREE.MathUtils.clamp(lane + dir,0,2); tone(250,.045); }
 function jump() { if (state !== "running" || jumpTime > 0 || slideTime > 0) return; jumpTime = .78; tone(520,.08); }
-function slide() { if (state !== "running" || jumpTime > 0 || slideTime > 0) return; slideTime = .68; tone(190,.07); }
-function action(name) { if (name==="left") move(-1); else if (name==="right") move(1); else if (name==="jump") jump(); else if (name==="slide") slide(); }
+function action(name) { if (name==="left") move(-1); else if (name==="right") move(1); else if (name==="jump") jump(); }
 window.addEventListener("keydown", (e) => {
   if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"," "].includes(e.key)) e.preventDefault();
   if (e.repeat) return;
   if (e.key==="ArrowLeft"||e.key.toLowerCase()==="a") action("left");
   if (e.key==="ArrowRight"||e.key.toLowerCase()==="d") action("right");
   if (e.key==="ArrowUp"||e.key===" ") jump();
-  if (e.key==="ArrowDown"||e.key.toLowerCase()==="s") slide();
   if (e.key.toLowerCase()==="p" && (state==="running"||state==="paused")) togglePause();
 });
 function togglePause() {
@@ -270,7 +261,7 @@ renderer.domElement.addEventListener("pointerup", e => {
   if (!pointerStart || state!=="running") return;
   const dx=e.clientX-pointerStart.x, dy=e.clientY-pointerStart.y;
   if (Math.max(Math.abs(dx),Math.abs(dy))>24) {
-    if (Math.abs(dx)>Math.abs(dy)) move(dx>0?1:-1); else if (dy<0) jump(); else slide();
+    if (Math.abs(dx)>Math.abs(dy)) move(dx>0?1:-1); else if (dy<0) jump();
   }
   pointerStart=null;
 });
@@ -323,8 +314,7 @@ function update(dt) {
     jumpTime=Math.max(0,jumpTime-dt);
     const t=1-jumpTime/.78; player.position.y=Math.sin(t*Math.PI)*1.45;
   } else player.position.y=0;
-  if (slideTime>0) { slideTime=Math.max(0,slideTime-dt); player.scale.y=.55; player.position.y=-.12; }
-  else player.scale.y=1;
+  player.scale.y=1;
   player.rotation.z=THREE.MathUtils.damp(player.rotation.z,(targetX-player.position.x)*-.08,8,dt);
   const run=Math.sin(elapsed*speed*.72);
   leftArm.rotation.x=run*.7; rightArm.rotation.x=-run*.7;
@@ -357,7 +347,7 @@ function update(dt) {
         burst(new THREE.Vector3(o.group.position.x,1.1,o.group.position.z),o.type==="magnet"?0x55aaff:o.type==="shield"?0x55f5cf:0xffc45c);
         scene.remove(o.group);objects.splice(i,1);updateHUD();continue;
       }
-      const safe = o.type==="firewall" ? jumpTime>0.2 : o.type==="malware" ? slideTime>0.18 : false;
+      const safe = o.type==="firewall" ? jumpTime>0.2 : false;
       if (!safe && invulnerable<=0 && shieldTime<=0) {
         o.hit=true; lives--; invulnerable=1.25; updateHUD();
         burst(new THREE.Vector3(player.position.x,1,player.position.z),0xff577b); showToast("SYSTEM DAMAGE // -1 LIFE"); tone(145,.18,"sawtooth",.05);
