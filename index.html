@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#050914">
+  <meta name="description" content="Cyber Escape — a 3D cyber-safety endless runner for DIGITAL IQ 2026 Computer Literacy Day.">
+  <title>Cyber Escape | DIGITAL IQ 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./game.css">
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
+  <script type="module" src="./game.js"></script>
+</head>
+<body>
+  <main class="game-shell">
+    <div id="viewport" aria-label="Cyber Escape 3D game scene"></div>
+    <div class="scanlines" aria-hidden="true"></div>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Cyber Escape home"><span class="brand-mark">C<span>E</span></span><span><b>CYBER ESCAPE</b><small>DIGITAL IQ 2026</small></span></a>
+      <div class="event-tag"><span class="live-dot"></span> COMPUTER LITERACY DAY</div>
+      <button class="sound-btn" id="soundBtn" aria-label="Toggle sound" title="Toggle sound">♪ <span>SOUND</span></button>
+    </header>
+
+    <section class="hud" id="hud" aria-live="polite">
+      <div class="hud-card"><span class="hud-label">SCORE</span><strong id="score">000000</strong></div>
+      <div class="hud-card lives-card"><span class="hud-label">SYSTEM INTEGRITY</span><strong id="lives">◆ ◆ ◆</strong></div>
+      <div class="hud-card best-card"><span class="hud-label">BEST RUN</span><strong id="best">000000</strong></div>
+    </section>
+
+    <div class="mission-strip" id="missionStrip"><span class="mission-icon">⬡</span><span>MISSION: <b>SECURE THE DATA STREAM</b></span><span class="mission-hint">AVOID MALWARE · COLLECT DATA</span></div>
+
+    <section class="overlay" id="startScreen">
+      <div class="panel start-panel">
+        <div class="eyebrow"><span></span> DIGITAL WORLD // SECURITY PROTOCOL 01</div>
+        <div class="hero-symbol" aria-hidden="true"><div class="symbol-ring"></div><div class="symbol-core">⌘</div><i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i></div>
+        <p class="pre-title">THE NETWORK IS UNDER ATTACK</p>
+        <h1>CYBER <em>ESCAPE</em></h1>
+        <p class="intro">Run through the digital grid. Dodge malware, cross firewalls and recover lost data cores before the system goes offline.</p>
+        <div class="objective-row"><span>01 <b>AVOID</b><small>VIRUSES & FIREWALLS</small></span><span>02 <b>COLLECT</b><small>DATA CORES +100</small></span><span>03 <b>SURVIVE</b><small>3 SYSTEM LIVES</small></span></div>
+        <button class="primary-btn" id="startBtn">INITIALIZE RUN <span>↗</span></button>
+        <div class="controls-note">DESKTOP: <b>← →</b> MOVE <b>SPACE</b> JUMP <b>↓</b> SLIDE</div>
+      </div>
+    </section>
+
+    <section class="overlay hidden" id="gameOverScreen">
+      <div class="panel result-panel">
+        <div class="eyebrow danger"><span></span> CONNECTION LOST // RUN TERMINATED</div>
+        <div class="result-icon">!</div>
+        <p class="pre-title">SYSTEM INTEGRITY: 0%</p>
+        <h2>DATA <em>BREACH</em></h2>
+        <p class="result-copy">The malware overwhelmed the network. Reboot and try again.</p>
+        <div class="final-score"><small>YOUR SCORE</small><strong id="finalScore">000000</strong><span id="newBest" class="new-best hidden">✦ NEW PERSONAL BEST</span></div>
+        <button class="primary-btn" id="restartBtn">REBOOT SYSTEM <span>↻</span></button>
+        <button class="text-btn" id="menuBtn">BACK TO BRIEFING</button>
+      </div>
+    </section>
+
+    <div class="pause-indicator hidden" id="pauseIndicator">PAUSED <small>PRESS P TO RESUME</small></div>
+    <div class="toast" id="toast" role="status"></div>
+
+    <footer class="footer"><span>IT CLUB <b>×</b> DEPARTMENT OF COMPUTER SCIENCE</span><span>MARY MATHA ARTS & SCIENCE COLLEGE · WAYANAD</span></footer>
+  </main>
+
+  <nav class="touch-controls" id="touchControls" aria-label="Mobile game controls">
+    <button data-action="left" aria-label="Move left">←</button>
+    <button data-action="jump" aria-label="Jump">↑</button>
+    <button data-action="slide" aria-label="Slide">↓</button>
+    <button data-action="right" aria-label="Move right">→</button>
+  </nav>
+</body>
+</html>
