@@ -229,9 +229,37 @@ function resetWorld() {
   invulnerable = 0; jumpTime = 0; slideTime = 0; player.position.set(0,0,3);
   player.scale.set(1,1,1); updateHUD();
 }
+async function reportPortalScore(finalScore) {
+  if (new URLSearchParams(location.search).get("portal") !== "1") return;
+  const run = JSON.parse(sessionStorage.getItem("diq_cyber_run") || "null");
+  if (!run?.id || !run?.token) {
+    showToast("PORTAL SESSION NOT FOUND // SCORE NOT SYNCED");
+    return;
+  }
+  try {
+    const response = await fetch("https://wjebpjanhlucdtaxlgph.supabase.co/functions/v1/student-portal-api", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": "sb_publishable_ZOgnyR13NGuODlqimH81CA_Q__ozsXB",
+        "Authorization": "Bearer " + run.token
+      },
+      body: JSON.stringify({ action: "submit_score", game_session_id: run.id, score: finalScore })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "SCORE_SAVE_FAILED");
+    sessionStorage.removeItem("diq_cyber_run");
+    showToast("BEST SCORE SYNCED TO STUDENT PORTAL");
+  } catch (error) {
+    console.error("Portal score sync failed:", error);
+    showToast("SCORE SYNC FAILED // RETURN TO PORTAL AND TRY AGAIN");
+  }
+}
+
 function endRun() {
   state = "over"; shell.classList.remove("running");
   const final = Math.floor(score); ui.final.textContent = String(final).padStart(6,"0");
+  void reportPortalScore(final);
   const isNew = final > bestScore;
   if (isNew) { bestScore = final; localStorage.setItem(BEST_KEY,String(bestScore)); ui.best.textContent = String(bestScore).padStart(6,"0"); }
   ui.newBest.classList.toggle("hidden",!isNew);
