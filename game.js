@@ -269,10 +269,22 @@ renderer.domElement.addEventListener("pointerup", e => {
 $("startBtn").addEventListener("click", () => { setRunning(); tone(620,.12); });
 $("restartBtn").addEventListener("click", () => { setRunning(); tone(620,.12); });
 $("menuBtn").addEventListener("click", () => { state="ready"; ui.over.classList.add("hidden"); ui.start.classList.remove("hidden"); });
-$("soundBtn").addEventListener("click", () => {
-  soundOn=!soundOn; $("soundBtn").innerHTML = soundOn ? "♫ <span>SOUND ON</span>" : "♪ <span>SOUND</span>";
-  if (soundOn) { audioCtx ||= new (window.AudioContext||window.webkitAudioContext)(); tone(660,.08); }
-});
+function setSoundEnabled(enabled) {
+  soundOn = enabled;
+  $("soundBtn").innerHTML = soundOn ? "♫ <span>SOUND ON</span>" : "♪ <span>SOUND</span>";
+  const menuSound = $("soundMenuBtn");
+  if (menuSound) {
+    menuSound.textContent = soundOn ? "♫  SOUND ON" : "♪  SOUND OFF";
+    menuSound.setAttribute("aria-pressed", String(soundOn));
+  }
+  if (soundOn) {
+    audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    tone(660,.08);
+  }
+}
+$("soundBtn").addEventListener("click", () => setSoundEnabled(!soundOn));
+$("soundMenuBtn").addEventListener("click", () => setSoundEnabled(!soundOn));
 document.addEventListener("visibilitychange", () => { if (document.hidden && state==="running") togglePause(); });
 
 const clock = new THREE.Clock();
