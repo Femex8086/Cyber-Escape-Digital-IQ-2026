@@ -357,7 +357,7 @@ function update(dt) {
         burst(new THREE.Vector3(o.group.position.x,1.1,o.group.position.z),o.type==="magnet"?0x55aaff:o.type==="shield"?0x55f5cf:0xffc45c);
         scene.remove(o.group);objects.splice(i,1);updateHUD();continue;
       }
-      const safe = o.type==="firewall" ? jumpTime>0.2 : o.type==="malware" ? slideTime>0.18 : jumpTime>0.2;
+      const safe = o.type==="firewall" ? jumpTime>0.2 : o.type==="malware" ? slideTime>0.18 : false;
       if (!safe && invulnerable<=0 && shieldTime<=0) {
         o.hit=true; lives--; invulnerable=1.25; updateHUD();
         burst(new THREE.Vector3(player.position.x,1,player.position.z),0xff577b); showToast("SYSTEM DAMAGE // -1 LIFE"); tone(145,.18,"sawtooth",.05);
