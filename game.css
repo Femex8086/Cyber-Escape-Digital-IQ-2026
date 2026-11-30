@@ -18,3 +18,8 @@
   .hud-label{font-size:7px;letter-spacing:.6px}
   .level-card strong{font-size:11px}
 }
+
+.powerup-status{position:absolute;top:205px;left:50%;transform:translateX(-50%);min-height:20px;padding:0 12px;color:#b6e9ff;font:700 10px Oxanium;letter-spacing:1px;white-space:nowrap;text-shadow:0 0 12px #4cebdc;pointer-events:none}
+.powerup-status.active{padding:7px 12px;border:1px solid #58e9df66;background:#061827d9;border-radius:4px}
+.powerup-guide{display:flex;justify-content:center;gap:12px;margin:-8px 0 16px;color:#9ccbd3;font:700 9px Oxanium;letter-spacing:.6px}
+@media(max-width:650px){.powerup-status{top:178px;font-size:8px}.powerup-guide{gap:7px;font-size:8px}}
