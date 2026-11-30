@@ -232,8 +232,10 @@ function resetWorld() {
 const PORTAL_API = "https://wjebpjanhlucdtaxlgph.supabase.co/functions/v1/student-portal-api";
 const PORTAL_KEY = "sb_publishable_ZOgnyR13NGuODlqimH81CA_Q__ozsXB";
 let portalRun = null;
-const portalOrigin = document.referrer ? new URL(document.referrer).origin : "";
-if (new URLSearchParams(location.search).get("portal") === "1" && window.opener && portalOrigin) {
+const portalParams = new URLSearchParams(location.search);
+const referrerOrigin = (() => { try { return document.referrer ? new URL(document.referrer).origin : ""; } catch { return ""; } })();
+const portalOrigin = portalParams.get("portal_origin") || referrerOrigin;
+if (portalParams.get("portal") === "1" && window.opener && portalOrigin) {
   window.addEventListener("message", (event) => {
     if (event.source !== window.opener || event.origin !== portalOrigin) return;
     if (event.data?.type !== "DIQ_PORTAL_SESSION") return;
