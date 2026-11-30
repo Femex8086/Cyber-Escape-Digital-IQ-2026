@@ -7,7 +7,7 @@ const ui = {
   score: $("score"), best: $("best"), lives: $("lives"), distance: $("distance"), level: $("level"),
   start: $("startScreen"), over: $("gameOverScreen"), final: $("finalScore"),
   newBest: $("newBest"), pause: $("pauseIndicator"), toast: $("toast"),
-  hud: $("hud"), mission: $("missionStrip"), touch: $("touchControls")
+  hud: $("hud"), mission: $("missionStrip"), touch: $("touchControls"), powerups: $("powerupStatus")
 };
 const BEST_KEY = "cyberEscapeBestV1";
 let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
@@ -95,6 +95,7 @@ let lane = 1, state = "ready", score = 0, lives = 3, elapsed = 0;
 let distanceTravelled = 0, difficultyLevel = 1;
 let speed = 30, spawnClock = 0, invulnerable = 0, jumpTime = 0, slideTime = 0, lastFrame = 0;
 let objects = [], particles = [], toastTimer = 0, soundOn = false;
+let magnetTime = 0, shieldTime = 0, boostTime = 0;
 let audioCtx = null;
 const obstacleMats = {
   virus: mat(0x9f245f, 0xff256b, 1.4, 0.22),
@@ -122,6 +123,15 @@ function makeObstacle(type, laneIndex, z) {
     core.position.y = 1.1; core.castShadow = true; group.add(core);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.035, 6, 24), mat(0x34fff2, 0x34fff2, 1.3));
     ring.position.y = 1.1; group.add(ring);
+  } else if (type === "magnet" || type === "shield" || type === "boost") {
+    const colors = { magnet: 0x55aaff, shield: 0x55f5cf, boost: 0xffc45c };
+    const glow = mat(colors[type], colors[type], 2.1, 0.18);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.52,.07,8,24),glow);
+    ring.position.y=1.15; group.add(ring);
+    const core = new THREE.Mesh(type==="magnet" ? new THREE.TorusKnotGeometry(.22,.085,48,8) : new THREE.OctahedronGeometry(.36,0),glow);
+    core.position.y=1.15; group.add(core);
+    const label = type==="magnet" ? "M" : type==="shield" ? "S" : "⚡";
+    const mark = new THREE.Mesh(new THREE.BoxGeometry(.1,.1,.1),glow); mark.position.set(0,1.15,.42); group.add(mark);
   } else if (type === "firewall") {
     addBox(group, [1.55, 1.05, 0.38], obstacleMats.firewall, [0, 1.35, 0]);
     const top = new THREE.Mesh(new THREE.BoxGeometry(1.7, .06, .5), mat(0xffa3a4, 0xff445b, 2)); top.position.y = 1.9; group.add(top);
@@ -159,12 +169,24 @@ function spawnWave() {
   }
   // A separate collectible lane makes risk/reward visible without blocking every route.
   if (Math.random() < Math.max(.18, .32 - (difficultyLevel - 1) * .012)) makeObstacle("data", (primary + 1 + Math.floor(Math.random()*2)) % 3, -73);
+  // Rare power-ups: choose an open lane and keep them spaced behind the obstacle wave.
+  if (Math.random() < .22) {
+    const open = [0,1,2].filter(n => n !== primary);
+    const powerType = ["magnet","shield","boost"][Math.floor(Math.random()*3)];
+    makeObstacle(powerType, open[Math.floor(Math.random()*open.length)], -82);
+  }
 }
 function updateHUD() {
   ui.score.textContent = String(Math.floor(score)).padStart(6, "0");
   ui.distance.textContent = Math.floor(distanceTravelled).toLocaleString() + " m";
   ui.level.textContent = "LEVEL " + String(difficultyLevel).padStart(2, "0");
   ui.lives.textContent = "♥ ".repeat(lives).trim() + "♡ ".repeat(3-lives).trim();
+  const active = [];
+  if(magnetTime>0) active.push("🧲 MAGNET "+Math.ceil(magnetTime)+"s");
+  if(shieldTime>0) active.push("🛡 SHIELD "+Math.ceil(shieldTime)+"s");
+  if(boostTime>0) active.push("⚡ BOOST "+Math.ceil(boostTime)+"s");
+  ui.powerups.textContent=active.join("  ·  ");
+  ui.powerups.classList.toggle("active",active.length>0);
 }
 function setRunning() {
   state = "running"; shell.classList.add("running"); ui.start.classList.add("hidden"); ui.over.classList.add("hidden");
@@ -175,6 +197,7 @@ function resetWorld() {
   for (const o of objects) scene.remove(o.group); objects = [];
   for (const p of particles) scene.remove(p.mesh); particles = [];
   score = 0; lives = 3; elapsed = 0; distanceTravelled = 0; difficultyLevel = 1; speed = 30; spawnClock = .65; lane = 1;
+  magnetTime=0; shieldTime=0; boostTime=0;
   invulnerable = 0; jumpTime = 0; slideTime = 0; player.position.set(0,0,3);
   player.scale.set(1,1,1); updateHUD();
 }
@@ -248,7 +271,11 @@ function animate(now) {
 function update(dt) {
   elapsed += dt;
   // Distance is the progression source: each 250 m raises the threat level.
-  distanceTravelled += speed * dt;
+  magnetTime=Math.max(0,magnetTime-dt);
+  shieldTime=Math.max(0,shieldTime-dt);
+  boostTime=Math.max(0,boostTime-dt);
+  const effectiveSpeed=speed*(boostTime>0?1.38:1);
+  distanceTravelled += effectiveSpeed * dt;
   difficultyLevel = 1 + Math.floor(distanceTravelled / 250);
   speed = Math.min(58, 30 + (difficultyLevel - 1) * 2.5 + (distanceTravelled % 250) * .006);
   score += dt*18;
@@ -271,22 +298,38 @@ function update(dt) {
   if (invulnerable>0) { invulnerable-=dt; player.visible=Math.floor(invulnerable*14)%2===0; }
   else player.visible=true;
   shadow.position.x=player.position.x; shadow.material.opacity=.15-player.position.y*.06;
-  for(const dash of laneDashes){dash.position.z += speed*dt; if(dash.position.z>8) dash.position.z-=158.4;}
-  for (const p of sidePillars) { p.position.z += speed*dt*.82; if (p.position.z>9) p.position.z-=120; }
+  for(const dash of laneDashes){dash.position.z += effectiveSpeed*dt; if(dash.position.z>8) dash.position.z-=158.4;}
+  for (const p of sidePillars) { p.position.z += effectiveSpeed*dt*.82; if (p.position.z>9) p.position.z-=120; }
   for (let i=objects.length-1;i>=0;i--) {
-    const o=objects[i]; o.group.position.z += speed*dt;
+    const o=objects[i]; o.group.position.z += effectiveSpeed*dt;
     o.group.rotation.y += dt*(o.type==="data"?1.2:.35);
-    if (o.type==="data") o.group.position.y=Math.sin(elapsed*3+o.phase)*.08;
-    if (!o.hit && Math.abs(o.group.position.z-player.position.z)<.75 && o.laneIndex===lane) {
+    if (o.type==="data") {
+      o.group.position.y=Math.sin(elapsed*3+o.phase)*.08;
+      if(magnetTime>0 && o.group.position.z>-16 && o.group.position.z<player.position.z+1)
+        o.group.position.x=THREE.MathUtils.damp(o.group.position.x,player.position.x,5,dt);
+    }
+    const nearPlayer=Math.abs(o.group.position.z-player.position.z)<.85;
+    const sameLane=o.laneIndex===lane;
+    const magnetCollected=o.type==="data" && magnetTime>0 && nearPlayer && Math.abs(o.group.position.x-player.position.x)<.9;
+    if (!o.hit && nearPlayer && (sameLane || magnetCollected)) {
       if (o.type==="data") {
         o.hit=true; score+=100; burst(new THREE.Vector3(o.group.position.x,1.1,o.group.position.z)); showToast("+100 DATA RECOVERED"); tone(760,.1,"sine",.045); scene.remove(o.group); objects.splice(i,1); continue;
       }
+      if(o.type==="magnet" || o.type==="shield" || o.type==="boost") {
+        o.hit=true;
+        if(o.type==="magnet"){magnetTime=8;showToast("MAGNET ONLINE // DATA ATTRACTED");tone(680,.16,"sine",.05);}
+        if(o.type==="shield"){shieldTime=8;showToast("SHIELD ACTIVATED // PROTECTION");tone(520,.16,"triangle",.05);}
+        if(o.type==="boost"){boostTime=5;showToast("SPEED BOOST // OVERDRIVE");tone(900,.18,"sawtooth",.04);}
+        burst(new THREE.Vector3(o.group.position.x,1.1,o.group.position.z),o.type==="magnet"?0x55aaff:o.type==="shield"?0x55f5cf:0xffc45c);
+        scene.remove(o.group);objects.splice(i,1);updateHUD();continue;
+      }
       const safe = o.type==="firewall" ? jumpTime>0.2 : o.type==="malware" ? slideTime>0.18 : jumpTime>0.2;
-      if (!safe && invulnerable<=0) {
+      if (!safe && invulnerable<=0 && shieldTime<=0) {
         o.hit=true; lives--; invulnerable=1.25; updateHUD();
         burst(new THREE.Vector3(player.position.x,1,player.position.z),0xff577b); showToast("SYSTEM DAMAGE // -1 LIFE"); tone(145,.18,"sawtooth",.05);
         if (lives<=0) { endRun(); return; }
-      } else if (safe && !o.hit) { o.hit=true; score+=25; }
+      } else if (shieldTime>0 && !safe) { o.hit=true; score+=10; burst(new THREE.Vector3(player.position.x,1,player.position.z),0x55f5cf); showToast("SHIELD BLOCKED ATTACK"); }
+      else if (safe && !o.hit) { o.hit=true; score+=25; }
     }
     if (o.group.position.z>11) { scene.remove(o.group); objects.splice(i,1); }
   }
