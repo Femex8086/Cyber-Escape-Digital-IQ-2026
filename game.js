@@ -229,27 +229,44 @@ function resetWorld() {
   invulnerable = 0; jumpTime = 0; slideTime = 0; player.position.set(0,0,3);
   player.scale.set(1,1,1); updateHUD();
 }
+const PORTAL_API = "https://wjebpjanhlucdtaxlgph.supabase.co/functions/v1/student-portal-api";
+const PORTAL_KEY = "sb_publishable_ZOgnyR13NGuODlqimH81CA_Q__ozsXB";
+let portalRun = null;
+const portalOrigin = document.referrer ? new URL(document.referrer).origin : "";
+if (new URLSearchParams(location.search).get("portal") === "1" && window.opener && portalOrigin) {
+  window.addEventListener("message", (event) => {
+    if (event.source !== window.opener || event.origin !== portalOrigin) return;
+    if (event.data?.type !== "DIQ_PORTAL_SESSION") return;
+    const { id, token } = event.data.session || {};
+    if (!id || !token) return;
+    portalRun = { id, token };
+    showToast("STUDENT PORTAL CONNECTED // SCORE SYNC READY");
+  });
+  window.opener.postMessage({ type: "DIQ_GAME_READY" }, portalOrigin);
+}
+
 async function reportPortalScore(finalScore) {
   if (new URLSearchParams(location.search).get("portal") !== "1") return;
-  const run = JSON.parse(sessionStorage.getItem("diq_cyber_run") || "null");
+  const run = portalRun;
   if (!run?.id || !run?.token) {
     showToast("PORTAL SESSION NOT FOUND // SCORE NOT SYNCED");
     return;
   }
   try {
-    const response = await fetch("https://wjebpjanhlucdtaxlgph.supabase.co/functions/v1/student-portal-api", {
+    const response = await fetch(PORTAL_API, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "apikey": "sb_publishable_ZOgnyR13NGuODlqimH81CA_Q__ozsXB",
+        "apikey": PORTAL_KEY,
         "Authorization": "Bearer " + run.token
       },
       body: JSON.stringify({ action: "submit_score", game_session_id: run.id, score: finalScore })
     });
     const result = await response.json();
     if (!response.ok || !result.ok) throw new Error(result.error || "SCORE_SAVE_FAILED");
-    sessionStorage.removeItem("diq_cyber_run");
+    portalRun = null;
     showToast("BEST SCORE SYNCED TO STUDENT PORTAL");
+    if (window.opener && portalOrigin) window.opener.postMessage({ type: "DIQ_SCORE_SAVED" }, portalOrigin);
   } catch (error) {
     console.error("Portal score sync failed:", error);
     showToast("SCORE SYNC FAILED // RETURN TO PORTAL AND TRY AGAIN");
