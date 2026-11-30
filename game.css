@@ -5,3 +5,16 @@
 .lives-card strong{white-space:nowrap;letter-spacing:3px;font-size:20px}
 #viewport canvas{filter:contrast(1.06) saturate(1.12)}
 @media(max-width:650px){.lives-card strong{font-size:15px;letter-spacing:2px}}
+
+/* Distance-based progression HUD */
+.distance-card{border-left-color:#4cebdc}
+.level-card{border-left-color:#ffb45d}
+.level-card strong{color:#ffc77c;font-size:17px}
+@media(max-width:650px){
+  .hud{gap:5px}
+  .hud-card{padding:7px 6px}
+  .hud-card strong{font-size:14px;letter-spacing:1px}
+  .lives-card strong{font-size:12px;letter-spacing:1px}
+  .hud-label{font-size:7px;letter-spacing:.6px}
+  .level-card strong{font-size:11px}
+}
