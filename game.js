@@ -1,0 +1,280 @@
+import * as THREE from "three";
+
+const viewport = document.querySelector("#viewport");
+const shell = document.querySelector(".game-shell");
+const $ = (id) => document.getElementById(id);
+const ui = {
+  score: $("score"), best: $("best"), lives: $("lives"),
+  start: $("startScreen"), over: $("gameOverScreen"), final: $("finalScore"),
+  newBest: $("newBest"), pause: $("pauseIndicator"), toast: $("toast"),
+  hud: $("hud"), mission: $("missionStrip"), touch: $("touchControls")
+};
+const BEST_KEY = "cyberEscapeBestV1";
+let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+ui.best.textContent = String(bestScore).padStart(6, "0");
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050b17);
+scene.fog = new THREE.FogExp2(0x050b17, 0.025);
+const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 140);
+camera.position.set(0, 5.3, 10.8);
+camera.lookAt(0, 1, -4);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+viewport.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0x82eaff, 0x10152d, 1.4));
+const keyLight = new THREE.DirectionalLight(0xb1faff, 2);
+keyLight.position.set(-4, 9, 6); keyLight.castShadow = true; scene.add(keyLight);
+const cyanLight = new THREE.PointLight(0x20e7dc, 20, 26); cyanLight.position.set(0, 4, -6); scene.add(cyanLight);
+const blueLight = new THREE.PointLight(0x286dff, 15, 22); blueLight.position.set(5, 3, -13); scene.add(blueLight);
+
+const mat = (color, emissive = color, intensity = 0.15, roughness = 0.35) =>
+  new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: intensity, roughness, metalness: 0.35 });
+const floorMat = mat(0x091728, 0x063f55, 0.24, 0.72);
+const gridMat = new THREE.LineBasicMaterial({ color: 0x2acbd1, transparent: true, opacity: 0.22 });
+const track = new THREE.Mesh(new THREE.PlaneGeometry(12, 150), floorMat);
+track.rotation.x = -Math.PI / 2; track.position.set(0, -0.06, -50); track.receiveShadow = true; scene.add(track);
+const grid = new THREE.GridHelper(12, 24, 0x2bdae0, 0x16405b);
+grid.position.set(0, 0.005, -28); grid.scale.z = 6; scene.add(grid);
+for (const x of [-2, 2]) {
+  const line = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.018, 150), mat(0x2ae7df, 0x16e9e0, 1));
+  line.position.set(x, 0.01, -50); scene.add(line);
+}
+const sidePillars = [];
+for (let side of [-1, 1]) for (let i = 0; i < 12; i++) {
+  const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.2 + Math.random() * 3, 0.5),
+    new THREE.MeshStandardMaterial({ color: 0x102a44, emissive: 0x0b9cbb, emissiveIntensity: 0.55, metalness: 0.8, roughness: 0.25 }));
+  pillar.position.set(side * (5.2 + Math.random() * 1.6), pillar.geometry.parameters.height / 2 - 0.05, -i * 10 - 4);
+  scene.add(pillar); sidePillars.push(pillar);
+}
+const starsGeo = new THREE.BufferGeometry();
+const stars = new Float32Array(500 * 3);
+for (let i = 0; i < 500; i++) { stars[i*3] = (Math.random()-.5)*65; stars[i*3+1] = Math.random()*22; stars[i*3+2] = -Math.random()*115; }
+starsGeo.setAttribute("position", new THREE.BufferAttribute(stars, 3));
+scene.add(new THREE.Points(starsGeo, new THREE.PointsMaterial({ color: 0x7bdce9, size: 0.07, transparent: true, opacity: 0.7 })));
+
+// Build a compact low-poly runner character.
+const player = new THREE.Group(); scene.add(player);
+const bodyMat = mat(0x19bfc2, 0x20f5e7, 0.55, 0.28);
+const darkMat = mat(0x102b47, 0x2679b9, 0.5);
+const visorMat = new THREE.MeshStandardMaterial({ color: 0xbaffff, emissive: 0x45eaff, emissiveIntensity: 1.5, metalness: 0.7, roughness: 0.12 });
+function addBox(parent, size, material, position) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(...size), material); m.position.set(...position); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
+}
+const torso = addBox(player, [0.58, 0.72, 0.34], bodyMat, [0, 1.12, 0]);
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), darkMat); head.position.set(0, 1.68, 0); head.castShadow = true; player.add(head);
+const visor = addBox(player, [0.39, 0.12, 0.075], visorMat, [0, 1.7, -0.22]);
+const leftArm = addBox(player, [0.18, 0.58, 0.2], darkMat, [-0.4, 1.15, 0]);
+const rightArm = addBox(player, [0.18, 0.58, 0.2], darkMat, [0.4, 1.15, 0]);
+const leftLeg = addBox(player, [0.22, 0.48, 0.25], darkMat, [-0.17, 0.43, 0]);
+const rightLeg = addBox(player, [0.22, 0.48, 0.25], darkMat, [0.17, 0.43, 0]);
+player.position.set(0, 0, 3);
+const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.52, 20), new THREE.MeshBasicMaterial({ color: 0x20e9df, transparent: true, opacity: 0.15 }));
+shadow.rotation.x = -Math.PI/2; shadow.position.set(0, 0.015, 3); scene.add(shadow);
+
+const lanes = [-2, 0, 2];
+let lane = 1, state = "ready", score = 0, lives = 3, elapsed = 0;
+let speed = 18, spawnClock = 0, invulnerable = 0, jumpTime = 0, slideTime = 0, lastFrame = 0;
+let objects = [], particles = [], toastTimer = 0, soundOn = false;
+let audioCtx = null;
+const obstacleMats = {
+  virus: mat(0x9f245f, 0xff256b, 1.4, 0.22),
+  firewall: mat(0x982b35, 0xff3b50, 1.2, 0.25),
+  malware: mat(0x6739ae, 0xa34cff, 1.0, 0.28),
+  data: mat(0x19acac, 0x38fff0, 1.8, 0.16)
+};
+function tone(freq = 440, duration = .08, type = "sine", volume = .035) {
+  if (!soundOn) return;
+  try {
+    audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq; g.gain.value = volume;
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + duration);
+  } catch {}
+}
+function showToast(message) {
+  ui.toast.textContent = message; ui.toast.classList.add("show"); toastTimer = 1.1;
+}
+function makeObstacle(type, laneIndex, z) {
+  const group = new THREE.Group(); group.position.set(lanes[laneIndex], 0, z);
+  if (type === "data") {
+    const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.43, 0), obstacleMats.data);
+    core.position.y = 1.1; core.castShadow = true; group.add(core);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.035, 6, 24), mat(0x34fff2, 0x34fff2, 1.3));
+    ring.position.y = 1.1; group.add(ring);
+  } else if (type === "firewall") {
+    addBox(group, [1.55, 1.05, 0.38], obstacleMats.firewall, [0, 1.35, 0]);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.7, .06, .5), mat(0xffa3a4, 0xff445b, 2)); top.position.y = 1.9; group.add(top);
+  } else if (type === "malware") {
+    addBox(group, [1.05, 1.35, .9], obstacleMats.malware, [0, .68, 0]);
+    for (let i=0;i<3;i++) { const spike = new THREE.Mesh(new THREE.ConeGeometry(.16,.42,5), obstacleMats.malware); spike.position.set((i-1)*.3,1.55,0); group.add(spike); }
+  } else {
+    const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(.62, 1), obstacleMats.virus);
+    orb.position.y = 1; orb.castShadow = true; group.add(orb);
+    for (let i=0;i<7;i++) {
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(.12,.36,5), obstacleMats.virus);
+      const a = i/7*Math.PI*2; spike.position.set(Math.cos(a)*.57,1+Math.sin(a)*.57,0); spike.rotation.z = -a; group.add(spike);
+    }
+  }
+  scene.add(group);
+  const item = { group, type, laneIndex, hit: false, phase: Math.random()*6 };
+  objects.push(item);
+}
+function burst(position, color = 0x4ffff0) {
+  for (let i=0;i<10;i++) {
+    const p = new THREE.Mesh(new THREE.SphereGeometry(.045,5,5), new THREE.MeshBasicMaterial({ color, transparent: true }));
+    p.position.copy(position); scene.add(p);
+    particles.push({ mesh:p, velocity:new THREE.Vector3((Math.random()-.5)*3,Math.random()*3,(Math.random()-.5)*3), life:.45+Math.random()*.25 });
+  }
+}
+function spawnWave() {
+  const primary = Math.floor(Math.random()*3);
+  const roll = Math.random();
+  // Never place a second immediate obstacle directly beside the required dodge.
+  const type = roll < .22 ? "data" : roll < .49 ? "virus" : roll < .76 ? "malware" : "firewall";
+  makeObstacle(type, primary, -65);
+  if (Math.random() < .2 && type !== "data") {
+    const free = [0,1,2].filter(n => n !== primary);
+    makeObstacle("data", free[Math.floor(Math.random()*free.length)], -76);
+  }
+  // A separate collectible lane makes risk/reward visible without blocking every route.
+  if (Math.random() < .32) makeObstacle("data", (primary + 1 + Math.floor(Math.random()*2)) % 3, -83);
+}
+function updateHUD() {
+  ui.score.textContent = String(Math.floor(score)).padStart(6, "0");
+  ui.lives.textContent = "◆ ".repeat(lives).trim() + " " + "◇ ".repeat(3-lives).trim();
+}
+function setRunning() {
+  state = "running"; shell.classList.add("running"); ui.start.classList.add("hidden"); ui.over.classList.add("hidden");
+  ui.pause.classList.add("hidden"); ui.hud.classList.remove("hidden"); ui.mission.classList.remove("hidden");
+  ui.touch.style.display = ""; resetWorld();
+}
+function resetWorld() {
+  for (const o of objects) scene.remove(o.group); objects = [];
+  for (const p of particles) scene.remove(p.mesh); particles = [];
+  score = 0; lives = 3; elapsed = 0; speed = 18; spawnClock = 1; lane = 1;
+  invulnerable = 0; jumpTime = 0; slideTime = 0; player.position.set(0,0,3);
+  player.scale.set(1,1,1); updateHUD();
+}
+function endRun() {
+  state = "over"; shell.classList.remove("running");
+  const final = Math.floor(score); ui.final.textContent = String(final).padStart(6,"0");
+  const isNew = final > bestScore;
+  if (isNew) { bestScore = final; localStorage.setItem(BEST_KEY,String(bestScore)); ui.best.textContent = String(bestScore).padStart(6,"0"); }
+  ui.newBest.classList.toggle("hidden",!isNew);
+  ui.over.classList.remove("hidden"); ui.pause.classList.add("hidden"); tone(110,.28,"sawtooth",.05);
+}
+function move(dir) { if (state !== "running") return; lane = THREE.MathUtils.clamp(lane + dir,0,2); tone(250,.045); }
+function jump() { if (state !== "running" || jumpTime > 0 || slideTime > 0) return; jumpTime = .78; tone(520,.08); }
+function slide() { if (state !== "running" || jumpTime > 0 || slideTime > 0) return; slideTime = .68; tone(190,.07); }
+function action(name) { if (name==="left") move(-1); else if (name==="right") move(1); else if (name==="jump") jump(); else if (name==="slide") slide(); }
+window.addEventListener("keydown", (e) => {
+  if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"," "].includes(e.key)) e.preventDefault();
+  if (e.repeat) return;
+  if (e.key==="ArrowLeft"||e.key.toLowerCase()==="a") action("left");
+  if (e.key==="ArrowRight"||e.key.toLowerCase()==="d") action("right");
+  if (e.key==="ArrowUp"||e.key===" ") jump();
+  if (e.key==="ArrowDown"||e.key.toLowerCase()==="s") slide();
+  if (e.key.toLowerCase()==="p" && (state==="running"||state==="paused")) togglePause();
+});
+function togglePause() {
+  if (state==="running") { state="paused"; ui.pause.classList.remove("hidden"); }
+  else if (state==="paused") { state="running"; ui.pause.classList.add("hidden"); lastFrame=performance.now(); }
+}
+ui.touch.addEventListener("pointerdown", e => {
+  const btn = e.target.closest("button[data-action]"); if (!btn) return;
+  e.preventDefault(); action(btn.dataset.action);
+});
+let pointerStart = null;
+renderer.domElement.addEventListener("pointerdown", e => { pointerStart = {x:e.clientX,y:e.clientY}; });
+renderer.domElement.addEventListener("pointerup", e => {
+  if (!pointerStart || state!=="running") return;
+  const dx=e.clientX-pointerStart.x, dy=e.clientY-pointerStart.y;
+  if (Math.max(Math.abs(dx),Math.abs(dy))>24) {
+    if (Math.abs(dx)>Math.abs(dy)) move(dx>0?1:-1); else if (dy<0) jump(); else slide();
+  }
+  pointerStart=null;
+});
+$("startBtn").addEventListener("click", () => { setRunning(); tone(620,.12); });
+$("restartBtn").addEventListener("click", () => { setRunning(); tone(620,.12); });
+$("menuBtn").addEventListener("click", () => { state="ready"; ui.over.classList.add("hidden"); ui.start.classList.remove("hidden"); });
+$("soundBtn").addEventListener("click", () => {
+  soundOn=!soundOn; $("soundBtn").innerHTML = soundOn ? "♫ <span>SOUND ON</span>" : "♪ <span>SOUND</span>";
+  if (soundOn) { audioCtx ||= new (window.AudioContext||window.webkitAudioContext)(); tone(660,.08); }
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden && state==="running") togglePause(); });
+
+const clock = new THREE.Clock();
+function resize() {
+  const w=viewport.clientWidth, h=viewport.clientHeight;
+  camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h,false);
+}
+new ResizeObserver(resize).observe(viewport); resize();
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.04);
+  if (state==="running") update(dt);
+  else if (state==="ready" || state==="over") {
+    player.position.y = Math.sin(now*.0015)*.035;
+    torso.rotation.z=Math.sin(now*.001)*.025;
+    camera.position.x=Math.sin(now*.0003)*.12;
+    camera.lookAt(0,1,-4);
+  }
+  renderer.render(scene,camera);
+}
+function update(dt) {
+  elapsed += dt; speed = Math.min(31,18+elapsed*.19);
+  score += dt*12; updateHUD();
+  spawnClock -= dt;
+  const spawnInterval = Math.max(.82,1.55-elapsed*.006);
+  if (spawnClock <= 0) { spawnWave(); spawnClock=spawnInterval; }
+  const targetX=lanes[lane];
+  player.position.x=THREE.MathUtils.damp(player.position.x,targetX,13,dt);
+  if (jumpTime>0) {
+    jumpTime=Math.max(0,jumpTime-dt);
+    const t=1-jumpTime/.78; player.position.y=Math.sin(t*Math.PI)*1.45;
+  } else player.position.y=0;
+  if (slideTime>0) { slideTime=Math.max(0,slideTime-dt); player.scale.y=.55; player.position.y=-.12; }
+  else player.scale.y=1;
+  player.rotation.z=THREE.MathUtils.damp(player.rotation.z,(targetX-player.position.x)*-.08,8,dt);
+  const run=Math.sin(elapsed*speed*.48);
+  leftArm.rotation.x=run*.7; rightArm.rotation.x=-run*.7;
+  leftLeg.rotation.x=-run*.75; rightLeg.rotation.x=run*.75;
+  if (invulnerable>0) { invulnerable-=dt; player.visible=Math.floor(invulnerable*14)%2===0; }
+  else player.visible=true;
+  shadow.position.x=player.position.x; shadow.material.opacity=.15-player.position.y*.06;
+  grid.position.z += speed*dt*.2; if (grid.position.z>0) grid.position.z=-28;
+  for (const p of sidePillars) { p.position.z += speed*dt*.43; if (p.position.z>9) p.position.z-=120; }
+  for (let i=objects.length-1;i>=0;i--) {
+    const o=objects[i]; o.group.position.z += speed*dt;
+    o.group.rotation.y += dt*(o.type==="data"?1.2:.35);
+    if (o.type==="data") o.group.position.y=Math.sin(elapsed*3+o.phase)*.08;
+    if (!o.hit && Math.abs(o.group.position.z-player.position.z)<.75 && o.laneIndex===lane) {
+      if (o.type==="data") {
+        o.hit=true; score+=100; burst(new THREE.Vector3(o.group.position.x,1.1,o.group.position.z)); showToast("+100 DATA RECOVERED"); tone(760,.1,"sine",.045); scene.remove(o.group); objects.splice(i,1); continue;
+      }
+      const safe = o.type==="firewall" ? jumpTime>0.2 : o.type==="malware" ? slideTime>0.18 : jumpTime>0.2;
+      if (!safe && invulnerable<=0) {
+        o.hit=true; lives--; invulnerable=1.25; updateHUD();
+        burst(new THREE.Vector3(player.position.x,1,player.position.z),0xff577b); showToast("SYSTEM DAMAGE // -1 LIFE"); tone(145,.18,"sawtooth",.05);
+        if (lives<=0) { endRun(); return; }
+      } else if (safe && !o.hit) { o.hit=true; score+=25; }
+    }
+    if (o.group.position.z>11) { scene.remove(o.group); objects.splice(i,1); }
+  }
+  for(let i=particles.length-1;i>=0;i--) {
+    const p=particles[i]; p.life-=dt; p.mesh.position.addScaledVector(p.velocity,dt); p.velocity.y-=5*dt;
+    if(p.life<=0){scene.remove(p.mesh);particles.splice(i,1);}
+  }
+  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)ui.toast.classList.remove("show");}
+  camera.position.x=THREE.MathUtils.damp(camera.position.x,player.position.x*.08,3,dt);
+  camera.lookAt(player.position.x*.04,1,-4);
+}
+requestAnimationFrame(animate);
