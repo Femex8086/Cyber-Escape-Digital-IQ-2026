@@ -30,3 +30,91 @@
 @media(max-width:650px){.hazard-guide{gap:5px;font-size:7px}.hazard-guide span{padding:5px 6px}.powerup-guide{flex-wrap:wrap;font-size:7px}}
 
 .coin-key{color:#65caff!important}.power-key{color:#f5fbff!important}.powerup-status{color:#fff;text-shadow:0 0 12px #fff8}.powerup-guide{color:#f4f8ff}
+
+
+/* Mobile-first responsive pass */
+html,body{min-height:100%;overscroll-behavior:none}
+.game-shell{height:100vh;height:100dvh;min-height:0}
+#viewport{inset:0}
+#viewport canvas{touch-action:none}
+@media(max-width:650px){
+  .topbar{height:56px;padding:0 13px}
+  .brand{gap:8px}
+  .brand-mark{width:32px;height:32px;font-size:16px}
+  .brand b{font-size:11px;letter-spacing:1.5px}
+  .brand small{font-size:8px;letter-spacing:1.5px}
+  .sound-btn{padding:7px 9px;font-size:13px}
+  .sound-btn span{font-size:8px}
+  .hud{top:64px;left:9px;right:9px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .hud-card{min-width:0;padding:6px 7px;border-left-width:2px}
+  .hud-label{font-size:7px;letter-spacing:.45px;white-space:nowrap}
+  .hud-card strong{font-size:13px;letter-spacing:.5px;margin-top:3px;white-space:nowrap}
+  .level-card strong{font-size:11px}
+  .lives-card strong{font-size:12px;letter-spacing:0}
+  .best-card{grid-column:span 1}
+  .mission-strip{top:137px;max-width:calc(100% - 18px);width:max-content;white-space:normal;justify-content:center;text-align:center;font-size:7px;line-height:1.35;padding:6px 8px;gap:6px;letter-spacing:.6px}
+  .mission-icon{font-size:13px;flex:0 0 auto}
+  .powerup-status{top:174px;max-width:calc(100% - 20px);white-space:normal;text-align:center;line-height:1.4}
+  .overlay{padding:65px 10px calc(112px + env(safe-area-inset-bottom));overflow-y:auto;align-items:center}
+  .panel{width:min(470px,100%);padding:18px 14px 16px;margin:auto}
+  .eyebrow{font-size:8px;letter-spacing:1.1px}
+  .hero-symbol{height:65px;width:65px;margin:9px auto}
+  .symbol-core{width:34px;height:34px;font-size:22px}
+  h1{font-size:clamp(34px,10vw,46px)}
+  .pre-title{font-size:8px;letter-spacing:1.6px}
+  .intro{font-size:10px;line-height:1.55;margin:9px auto 12px}
+  .objective-row{margin:12px 0 15px;gap:5px}
+  .objective-row span{padding:8px 3px;font-size:8px}
+  .objective-row b{font-size:9px;margin:4px 0}
+  .objective-row small{font-size:6px;letter-spacing:0}
+  .powerup-guide{gap:6px 9px;margin:0 0 12px;font-size:7px}
+  .hazard-guide{gap:5px;margin:0 0 13px;font-size:7px}
+  .hazard-guide span{padding:5px 6px}
+  .primary-btn{height:44px;font-size:11px}
+  .controls-note{font-size:7px;margin-top:12px}
+  .footer{height:26px;padding:0 10px;font-size:6px;letter-spacing:.7px;justify-content:center}
+  .footer span:last-child{display:none}
+  .touch-controls{bottom:calc(12px + env(safe-area-inset-bottom));gap:clamp(18px,8vw,34px)}
+  .touch-controls button{width:58px;height:54px;border-radius:12px;font-size:25px;background:rgba(5,20,35,.9);box-shadow:0 4px 18px #0008; -webkit-tap-highlight-color:transparent}
+  .game-shell.running .touch-controls{display:flex}
+  .toast{top:205px;max-width:calc(100% - 30px);white-space:nowrap;font-size:9px}
+  .pause-indicator{padding-bottom:50px}
+}
+@media(max-width:380px){
+  .hud{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .hud-card{padding:5px 5px}
+  .hud-label{font-size:6px}
+  .hud-card strong{font-size:11px}
+  .level-card strong,.lives-card strong{font-size:10px}
+  .mission-strip{top:132px}
+  .powerup-status{top:166px}
+  .panel{padding-left:11px;padding-right:11px}
+  .hazard-guide{font-size:6px}
+  .touch-controls button{width:54px;height:50px}
+}
+@media(max-height:700px) and (max-width:650px){
+  .overlay{padding-top:58px;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+  .panel{padding-top:12px;padding-bottom:12px}
+  .hero-symbol{height:54px;width:54px;margin:6px auto}
+  .intro{margin:6px auto 8px}
+  .objective-row{margin:8px 0 10px}
+  .powerup-guide,.hazard-guide{margin-bottom:8px}
+  .footer{display:none}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .topbar{height:44px}
+  .hud{top:49px;left:8px;right:8px;display:flex;gap:4px}
+  .hud-card{padding:4px 6px}
+  .hud-label{font-size:6px}
+  .hud-card strong{font-size:11px}
+  .mission-strip{top:94px}
+  .powerup-status{top:120px}
+  .touch-controls{bottom:calc(5px + env(safe-area-inset-bottom))}
+  .touch-controls button{width:49px;height:43px}
+  .overlay{padding:48px 8px 58px}
+  .panel{max-width:520px;padding:9px 14px}
+  .hero-symbol{display:none}
+  .intro{margin:6px auto}
+  .objective-row{margin:7px 0}
+  .footer{display:none}
+}
