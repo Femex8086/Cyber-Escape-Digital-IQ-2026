@@ -28,3 +28,5 @@
 .hazard-guide span{padding:6px 8px;border:1px solid #ffffff18;background:#071522}
 .virus-key{color:#ff7892!important}.malware-key{color:#ca9aff!important}.firewall-key{color:#ff9b86!important}
 @media(max-width:650px){.hazard-guide{gap:5px;font-size:7px}.hazard-guide span{padding:5px 6px}.powerup-guide{flex-wrap:wrap;font-size:7px}}
+
+.coin-key{color:#65caff!important}.power-key{color:#f5fbff!important}.powerup-status{color:#fff;text-shadow:0 0 12px #fff8}.powerup-guide{color:#f4f8ff}
