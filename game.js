@@ -242,7 +242,7 @@ if (portalParams.get("portal") === "1" && window.opener && portalOrigin) {
     const { id, token } = event.data.session || {};
     if (!id || !token) return;
     portalRun = { id, token, attemptNumber: Number(event.data.session.attemptNumber || 1), attemptType: event.data.session.attemptType || "trial", attemptsRemaining: Number(event.data.session.attemptsRemaining ?? 2) };
-    showToast("OFFICIAL ATTEMPT " + portalRun.attemptNumber + "/2 // PORTAL CONNECTED");
+    showToast((portalRun.attemptType === "trial" ? "TRIAL" : "OFFICIAL") + " " + portalRun.attemptNumber + "/2 // PORTAL CONNECTED");
   });
   window.opener.postMessage({ type: "DIQ_GAME_READY" }, portalOrigin);
 }
@@ -269,7 +269,7 @@ async function reportPortalScore(finalScore) {
     if (!response.ok || !result.ok) throw new Error(result.error || "SCORE_SAVE_FAILED");
     const completedRun = portalRun;
     portalRun = null;
-    showToast("OFFICIAL SCORE SAVED TO PORTAL");
+    showToast(result.attempt_type === "trial" ? "TRIAL COMPLETE // SCORE NOT COUNTED" : "OFFICIAL SCORE SAVED TO PORTAL");
     if (window.opener && portalOrigin) window.opener.postMessage({ type: "DIQ_SCORE_SAVED" }, portalOrigin);
     if (portalParams.get("portal") === "1") {
       $("restartBtn").classList.add("hidden");
