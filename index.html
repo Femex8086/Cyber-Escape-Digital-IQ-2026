@@ -33,7 +33,7 @@
       <div class="hud-card best-card"><span class="hud-label">BEST RUN</span><strong id="best">000000</strong></div>
     </section>
 
-    <div class="mission-strip" id="missionStrip"><span class="mission-icon">⬡</span><span>MISSION: <b>SECURE THE DATA STREAM</b></span><span class="mission-hint">RED SPIKY = VIRUS · PURPLE BLOCK = MALWARE · RED GATE = FIREWALL</span></div>
+    <div class="mission-strip" id="missionStrip"><span class="mission-icon">⬡</span><span>MISSION: <b>SECURE THE DATA STREAM</b></span><span class="mission-hint">RED = HAZARD · BLUE ROUND = DATA COIN · WHITE = POWER-UP</span></div>
     <div class="powerup-status" id="powerupStatus" aria-live="polite"></div>
 
     <section class="overlay" id="startScreen">
@@ -45,9 +45,9 @@
         <p class="intro">Run through the digital grid. Dodge malware, cross firewalls and recover lost data cores before the system goes offline.</p>
         <div class="objective-row"><span>01 <b>AVOID</b><small>VIRUSES & FIREWALLS</small></span><span>02 <b>COLLECT</b><small>DATA CORES +100</small></span><span>03 <b>SURVIVE</b><small>3 SYSTEM LIVES</small></span></div>
         <div class="powerup-guide"><span>🧲 MAGNET = ATTRACT DATA</span><span>🛡 SHIELD = BLOCK HIT</span><span>⚡ SPEED = BOOST</span></div>
-        <div class="hazard-guide"><span class="virus-key">● VIRUS: CHANGE LANE</span><span class="malware-key">■ MALWARE: SLIDE</span><span class="firewall-key">━ FIREWALL: JUMP</span></div>
+        <div class="hazard-guide"><span class="virus-key">RED SPIKY: DODGE LEFT / RIGHT</span><span class="firewall-key">RED GATE: JUMP</span><span class="coin-key">BLUE ROUND: COLLECT</span><span class="power-key">WHITE: POWER-UPS</span></div>
         <button class="primary-btn" id="startBtn">INITIALIZE RUN <span>↗</span></button>
-        <div class="controls-note">DESKTOP: <b>← →</b> MOVE <b>SPACE</b> JUMP <b>↓</b> SLIDE</div>
+        <div class="controls-note">DESKTOP: <b>← →</b> MOVE <b>SPACE</b> JUMP</div>
       </div>
     </section>
 
@@ -73,7 +73,6 @@
   <nav class="touch-controls" id="touchControls" aria-label="Mobile game controls">
     <button data-action="left" aria-label="Move left">←</button>
     <button data-action="jump" aria-label="Jump">↑</button>
-    <button data-action="slide" aria-label="Slide">↓</button>
     <button data-action="right" aria-label="Move right">→</button>
   </nav>
 </body>
