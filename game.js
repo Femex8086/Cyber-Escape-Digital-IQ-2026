@@ -116,6 +116,17 @@ function tone(freq = 440, duration = .08, type = "sine", volume = .035) {
 function showToast(message) {
   ui.toast.textContent = message; ui.toast.classList.add("show"); toastTimer = 1.1;
 }
+function makeObjectLabel(text, color) {
+  const canvas=document.createElement("canvas"); canvas.width=512; canvas.height=128;
+  const ctx=canvas.getContext("2d");
+  ctx.fillStyle="rgba(3,10,22,.88)"; ctx.fillRect(8,8,496,112);
+  ctx.strokeStyle="#"+color.toString(16).padStart(6,"0"); ctx.lineWidth=7; ctx.strokeRect(8,8,496,112);
+  ctx.font="bold 58px Oxanium, Arial"; ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.fillStyle="#"+color.toString(16).padStart(6,"0"); ctx.fillText(text,256,65);
+  const texture=new THREE.CanvasTexture(canvas);
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
+  sprite.scale.set(2.05,.51,1); sprite.position.y=2.45; return sprite;
+}
 function makeObstacle(type, laneIndex, z) {
   const group = new THREE.Group(); group.position.set(lanes[laneIndex], 0, z);
   if (type === "data") {
@@ -126,25 +137,48 @@ function makeObstacle(type, laneIndex, z) {
   } else if (type === "magnet" || type === "shield" || type === "boost") {
     const colors = { magnet: 0x55aaff, shield: 0x55f5cf, boost: 0xffc45c };
     const glow = mat(colors[type], colors[type], 2.1, 0.18);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.52,.07,8,24),glow);
-    ring.position.y=1.15; group.add(ring);
-    const core = new THREE.Mesh(type==="magnet" ? new THREE.TorusKnotGeometry(.22,.085,48,8) : new THREE.OctahedronGeometry(.36,0),glow);
-    core.position.y=1.15; group.add(core);
-    const label = type==="magnet" ? "M" : type==="shield" ? "S" : "⚡";
-    const mark = new THREE.Mesh(new THREE.BoxGeometry(.1,.1,.1),glow); mark.position.set(0,1.15,.42); group.add(mark);
+    if(type==="magnet"){
+      // Horseshoe magnet: two coloured poles joined by a curved metal bar.
+      const left=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.62,12),glow); left.position.set(-.24,1.05,0); group.add(left);
+      const right=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.62,12),glow); right.position.set(.24,1.05,0); group.add(right);
+      const bridge=new THREE.Mesh(new THREE.TorusGeometry(.24,.11,10,20,Math.PI),glow); bridge.rotation.z=Math.PI; bridge.position.set(0,1.34,0); group.add(bridge);
+      const poleL=new THREE.Mesh(new THREE.BoxGeometry(.19,.12,.2),mat(0xff647b,0xff647b,1.3)); poleL.position.set(-.24,.72,0); group.add(poleL);
+      const poleR=new THREE.Mesh(new THREE.BoxGeometry(.19,.12,.2),mat(0x65c8ff,0x65c8ff,1.3)); poleR.position.set(.24,.72,0); group.add(poleR);
+    } else if(type==="shield"){
+      const shape=new THREE.Shape(); shape.moveTo(0,.52); shape.lineTo(.43,.34); shape.lineTo(.36,-.18); shape.lineTo(0,-.55); shape.lineTo(-.36,-.18); shape.lineTo(-.43,.34); shape.closePath();
+      const shieldMesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),glow); shieldMesh.position.y=1.2; group.add(shieldMesh);
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(.43,.045,8,4),glow); rim.scale.set(1,1.25,1); rim.position.y=1.2; group.add(rim);
+    } else {
+      const boltShape=new THREE.Shape(); boltShape.moveTo(-.05,.58); boltShape.lineTo(-.42,-.02); boltShape.lineTo(-.08,-.02); boltShape.lineTo(-.24,-.55); boltShape.lineTo(.42,.12); boltShape.lineTo(.08,.12); boltShape.closePath();
+      const bolt=new THREE.Mesh(new THREE.ShapeGeometry(boltShape),glow); bolt.position.y=1.2; group.add(bolt);
+    }
+    const powerLabels={magnet:"MAGNET",shield:"SHIELD",boost:"SPEED BOOST"};
+    group.add(makeObjectLabel(powerLabels[type],colors[type]));
   } else if (type === "firewall") {
-    addBox(group, [1.55, 1.05, 0.38], obstacleMats.firewall, [0, 1.35, 0]);
-    const top = new THREE.Mesh(new THREE.BoxGeometry(1.7, .06, .5), mat(0xffa3a4, 0xff445b, 2)); top.position.y = 1.9; group.add(top);
+    // Bright red horizontal laser gate: jump over this barrier.
+    addBox(group, [1.65, .16, .28], obstacleMats.firewall, [0, 1.05, 0]);
+    for(const x of [-.72,.72]){
+      const post=addBox(group,[.12,1.55,.18],mat(0xff596b,0xff263f,1.7),[x,.85,0]);
+      post.rotation.z=x<0?-.08:.08;
+    }
+    group.add(makeObjectLabel("FIREWALL // JUMP",0xff6678));
   } else if (type === "malware") {
-    addBox(group, [1.05, 1.35, .9], obstacleMats.malware, [0, .68, 0]);
-    for (let i=0;i<3;i++) { const spike = new THREE.Mesh(new THREE.ConeGeometry(.16,.42,5), obstacleMats.malware); spike.position.set((i-1)*.3,1.55,0); group.add(spike); }
+    // Purple infected software block with a clear skull-like warning mark: slide under the hazard beam instead.
+    addBox(group, [1.12, 1.42, .92], obstacleMats.malware, [0, .72, 0]);
+    for (let i=0;i<3;i++) { const spike = new THREE.Mesh(new THREE.ConeGeometry(.16,.42,5), obstacleMats.malware); spike.position.set((i-1)*.3,1.58,0); group.add(spike); }
+    const eyeMat=mat(0xf2d9ff,0xd58aff,1.6);
+    for(const x of [-.22,.22]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.085,8,8),eyeMat);eye.position.set(x,.82,-.48);group.add(eye);}
+    const mouth=addBox(group,[.3,.07,.04],eyeMat,[0,.57,-.49]);
+    group.add(makeObjectLabel("MALWARE // SLIDE",0xc58aff));
   } else {
+    // Spiky red infected orb, visually distinct from the rectangular malware block.
     const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(.62, 1), obstacleMats.virus);
     orb.position.y = 1; orb.castShadow = true; group.add(orb);
     for (let i=0;i<7;i++) {
       const spike = new THREE.Mesh(new THREE.ConeGeometry(.12,.36,5), obstacleMats.virus);
       const a = i/7*Math.PI*2; spike.position.set(Math.cos(a)*.57,1+Math.sin(a)*.57,0); spike.rotation.z = -a; group.add(spike);
     }
+    group.add(makeObjectLabel("VIRUS // DODGE",0xff557c));
   }
   scene.add(group);
   const item = { group, type, laneIndex, hit: false, phase: Math.random()*6 };
