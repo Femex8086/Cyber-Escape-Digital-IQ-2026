@@ -241,8 +241,8 @@ if (portalParams.get("portal") === "1" && window.opener && portalOrigin) {
     if (event.data?.type !== "DIQ_PORTAL_SESSION") return;
     const { id, token } = event.data.session || {};
     if (!id || !token) return;
-    portalRun = { id, token };
-    showToast("STUDENT PORTAL CONNECTED // SCORE SYNC READY");
+    portalRun = { id, token, attemptNumber: Number(event.data.session.attemptNumber || 1), attemptType: event.data.session.attemptType || "trial", attemptsRemaining: Number(event.data.session.attemptsRemaining ?? 2) };
+    showToast((portalRun.attemptType === "trial" ? "PRACTICE TRIAL" : "OFFICIAL ATTEMPT") + " " + portalRun.attemptNumber + "/3 // PORTAL CONNECTED");
   });
   window.opener.postMessage({ type: "DIQ_GAME_READY" }, portalOrigin);
 }
@@ -252,6 +252,7 @@ async function reportPortalScore(finalScore) {
   const run = portalRun;
   if (!run?.id || !run?.token) {
     showToast("PORTAL SESSION NOT FOUND // SCORE NOT SYNCED");
+    if (portalParams.get("portal") === "1") { $("restartBtn").classList.add("hidden"); $("menuBtn").textContent = "RETURN TO STUDENT PORTAL"; }
     return;
   }
   try {
@@ -266,9 +267,15 @@ async function reportPortalScore(finalScore) {
     });
     const result = await response.json();
     if (!response.ok || !result.ok) throw new Error(result.error || "SCORE_SAVE_FAILED");
+    const completedRun = portalRun;
     portalRun = null;
-    showToast("BEST SCORE SYNCED TO STUDENT PORTAL");
+    showToast(result.attempt_type === "trial" ? "TRIAL COMPLETE // SCORE NOT COUNTED" : "OFFICIAL SCORE SAVED TO PORTAL");
     if (window.opener && portalOrigin) window.opener.postMessage({ type: "DIQ_SCORE_SAVED" }, portalOrigin);
+    if (portalParams.get("portal") === "1") {
+      $("restartBtn").classList.add("hidden");
+      $("menuBtn").textContent = "RETURN TO STUDENT PORTAL";
+      setTimeout(() => { try { window.close(); } catch {} }, 3500);
+    }
   } catch (error) {
     console.error("Portal score sync failed:", error);
     showToast("SCORE SYNC FAILED // RETURN TO PORTAL AND TRY AGAIN");
@@ -314,8 +321,9 @@ renderer.domElement.addEventListener("pointerup", e => {
   pointerStart=null;
 });
 $("startBtn").addEventListener("click", () => { setRunning(); tone(620,.12); });
-$("restartBtn").addEventListener("click", () => { setRunning(); tone(620,.12); });
-$("menuBtn").addEventListener("click", () => { state="ready"; ui.over.classList.add("hidden"); ui.start.classList.remove("hidden"); });
+$("restartBtn").addEventListener("click", () => { if (portalParams.get("portal") === "1") return; setRunning(); tone(620,.12); });
+$("menuBtn").addEventListener("click", () => { if (portalParams.get("portal") === "1") { try { window.close(); } catch {} return; } state="ready"; ui.over.classList.add("hidden"); ui.start.classList.remove("hidden"); });
+if (portalParams.get("portal") === "1") { $("restartBtn").classList.add("hidden"); $("menuBtn").textContent = "RETURN TO STUDENT PORTAL"; }
 function setSoundEnabled(enabled) {
   soundOn = enabled;
   $("soundBtn").innerHTML = soundOn ? "♫ <span>SOUND ON</span>" : "♪ <span>SOUND</span>";
