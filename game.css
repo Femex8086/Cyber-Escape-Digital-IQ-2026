@@ -118,3 +118,10 @@ html,body{min-height:100%;overscroll-behavior:none}
   .objective-row{margin:7px 0}
   .footer{display:none}
 }
+
+
+/* Main-menu sound preference */
+.menu-sound-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:170px;min-height:36px;margin:0 auto 13px;padding:8px 14px;border:1px solid #6b879b66;border-radius:4px;background:#091827;color:#a9c4d5;font:700 10px Oxanium;letter-spacing:1.4px;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.menu-sound-btn[aria-pressed="true"]{border-color:#56f5e6aa;color:#56f5e6;background:#0b292d}
+.menu-sound-btn:focus-visible,.sound-btn:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+@media(max-width:650px){.menu-sound-btn{min-height:34px;margin-bottom:10px;font-size:9px}}
