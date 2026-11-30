@@ -16,9 +16,9 @@ ui.best.textContent = String(bestScore).padStart(6, "0");
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x050b17);
 scene.fog = new THREE.FogExp2(0x050b17, 0.025);
-const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 140);
-camera.position.set(0, 5.3, 10.8);
-camera.lookAt(0, 1, -4);
+const camera = new THREE.PerspectiveCamera(68, 1, 0.1, 160);
+camera.position.set(0, 4.25, 9.4);
+camera.lookAt(0, 1, -8);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
 renderer.shadowMap.enabled = true;
@@ -35,15 +35,28 @@ const blueLight = new THREE.PointLight(0x286dff, 15, 22); blueLight.position.set
 
 const mat = (color, emissive = color, intensity = 0.15, roughness = 0.35) =>
   new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: intensity, roughness, metalness: 0.35 });
-const floorMat = mat(0x091728, 0x063f55, 0.24, 0.72);
-const gridMat = new THREE.LineBasicMaterial({ color: 0x2acbd1, transparent: true, opacity: 0.22 });
-const track = new THREE.Mesh(new THREE.PlaneGeometry(12, 150), floorMat);
-track.rotation.x = -Math.PI / 2; track.position.set(0, -0.06, -50); track.receiveShadow = true; scene.add(track);
-const grid = new THREE.GridHelper(12, 24, 0x2bdae0, 0x16405b);
-grid.position.set(0, 0.005, -28); grid.scale.z = 6; scene.add(grid);
-for (const x of [-2, 2]) {
-  const line = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.018, 150), mat(0x2ae7df, 0x16e9e0, 1));
-  line.position.set(x, 0.01, -50); scene.add(line);
+// A proper three-lane asphalt running track with shoulders, lane dividers and edge rails.
+const floorMat = mat(0x101b2a, 0x07111d, 0.08, 0.88);
+const road = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 180), floorMat);
+road.rotation.x = -Math.PI / 2; road.position.set(0, -0.055, -65); road.receiveShadow = true; scene.add(road);
+const shoulderMat = mat(0x142c3d, 0x0b6470, 0.28, 0.65);
+for (const x of [-4.65, 4.65]) {
+  const shoulder = new THREE.Mesh(new THREE.PlaneGeometry(1.1,180), shoulderMat);
+  shoulder.rotation.x=-Math.PI/2; shoulder.position.set(x,-.045,-65); scene.add(shoulder);
+}
+const laneDashes=[];
+for (const x of [-1.33,1.33]) for(let i=0;i<22;i++){
+  const dash=new THREE.Mesh(new THREE.BoxGeometry(.045,.025,2.6),mat(0x9ab4c7,0x315a70,.22));
+  dash.position.set(x,.012,-i*7.2); scene.add(dash); laneDashes.push(dash);
+}
+for (const x of [-4.22,4.22]) {
+  const edge=new THREE.Mesh(new THREE.BoxGeometry(.09,.045,180),mat(0x26d9dc,0x12bfc8,.8));
+  edge.position.set(x,.015,-65); scene.add(edge);
+}
+const railMat=mat(0x1a3b50,0x168a9c,.45,.3);
+for(const x of [-4.85,4.85]){
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(.14,.42,180),railMat);
+  rail.position.set(x,.35,-65); scene.add(rail);
 }
 const sidePillars = [];
 for (let side of [-1, 1]) for (let i = 0; i < 12; i++) {
@@ -79,7 +92,7 @@ shadow.rotation.x = -Math.PI/2; shadow.position.set(0, 0.015, 3); scene.add(shad
 
 const lanes = [-2, 0, 2];
 let lane = 1, state = "ready", score = 0, lives = 3, elapsed = 0;
-let speed = 18, spawnClock = 0, invulnerable = 0, jumpTime = 0, slideTime = 0, lastFrame = 0;
+let speed = 30, spawnClock = 0, invulnerable = 0, jumpTime = 0, slideTime = 0, lastFrame = 0;
 let objects = [], particles = [], toastTimer = 0, soundOn = false;
 let audioCtx = null;
 const obstacleMats = {
@@ -138,17 +151,17 @@ function spawnWave() {
   const roll = Math.random();
   // Never place a second immediate obstacle directly beside the required dodge.
   const type = roll < .22 ? "data" : roll < .49 ? "virus" : roll < .76 ? "malware" : "firewall";
-  makeObstacle(type, primary, -65);
+  makeObstacle(type, primary, -56);
   if (Math.random() < .2 && type !== "data") {
     const free = [0,1,2].filter(n => n !== primary);
-    makeObstacle("data", free[Math.floor(Math.random()*free.length)], -76);
+    makeObstacle("data", free[Math.floor(Math.random()*free.length)], -66);
   }
   // A separate collectible lane makes risk/reward visible without blocking every route.
-  if (Math.random() < .32) makeObstacle("data", (primary + 1 + Math.floor(Math.random()*2)) % 3, -83);
+  if (Math.random() < .32) makeObstacle("data", (primary + 1 + Math.floor(Math.random()*2)) % 3, -73);
 }
 function updateHUD() {
   ui.score.textContent = String(Math.floor(score)).padStart(6, "0");
-  ui.lives.textContent = "◆ ".repeat(lives).trim() + " " + "◇ ".repeat(3-lives).trim();
+  ui.lives.textContent = "♥ ".repeat(lives).trim() + "♡ ".repeat(3-lives).trim();
 }
 function setRunning() {
   state = "running"; shell.classList.add("running"); ui.start.classList.add("hidden"); ui.over.classList.add("hidden");
@@ -158,7 +171,7 @@ function setRunning() {
 function resetWorld() {
   for (const o of objects) scene.remove(o.group); objects = [];
   for (const p of particles) scene.remove(p.mesh); particles = [];
-  score = 0; lives = 3; elapsed = 0; speed = 18; spawnClock = 1; lane = 1;
+  score = 0; lives = 3; elapsed = 0; speed = 30; spawnClock = .65; lane = 1;
   invulnerable = 0; jumpTime = 0; slideTime = 0; player.position.set(0,0,3);
   player.scale.set(1,1,1); updateHUD();
 }
@@ -225,15 +238,15 @@ function animate(now) {
     player.position.y = Math.sin(now*.0015)*.035;
     torso.rotation.z=Math.sin(now*.001)*.025;
     camera.position.x=Math.sin(now*.0003)*.12;
-    camera.lookAt(0,1,-4);
+    camera.lookAt(0,1,-8);
   }
   renderer.render(scene,camera);
 }
 function update(dt) {
-  elapsed += dt; speed = Math.min(31,18+elapsed*.19);
-  score += dt*12; updateHUD();
+  elapsed += dt; speed = Math.min(52,30+elapsed*.42);
+  score += dt*18; updateHUD();
   spawnClock -= dt;
-  const spawnInterval = Math.max(.82,1.55-elapsed*.006);
+  const spawnInterval = Math.max(.68,1.28-elapsed*.004);
   if (spawnClock <= 0) { spawnWave(); spawnClock=spawnInterval; }
   const targetX=lanes[lane];
   player.position.x=THREE.MathUtils.damp(player.position.x,targetX,13,dt);
@@ -244,14 +257,14 @@ function update(dt) {
   if (slideTime>0) { slideTime=Math.max(0,slideTime-dt); player.scale.y=.55; player.position.y=-.12; }
   else player.scale.y=1;
   player.rotation.z=THREE.MathUtils.damp(player.rotation.z,(targetX-player.position.x)*-.08,8,dt);
-  const run=Math.sin(elapsed*speed*.48);
+  const run=Math.sin(elapsed*speed*.72);
   leftArm.rotation.x=run*.7; rightArm.rotation.x=-run*.7;
   leftLeg.rotation.x=-run*.75; rightLeg.rotation.x=run*.75;
   if (invulnerable>0) { invulnerable-=dt; player.visible=Math.floor(invulnerable*14)%2===0; }
   else player.visible=true;
   shadow.position.x=player.position.x; shadow.material.opacity=.15-player.position.y*.06;
-  grid.position.z += speed*dt*.2; if (grid.position.z>0) grid.position.z=-28;
-  for (const p of sidePillars) { p.position.z += speed*dt*.43; if (p.position.z>9) p.position.z-=120; }
+  for(const dash of laneDashes){dash.position.z += speed*dt; if(dash.position.z>8) dash.position.z-=158.4;}
+  for (const p of sidePillars) { p.position.z += speed*dt*.82; if (p.position.z>9) p.position.z-=120; }
   for (let i=objects.length-1;i>=0;i--) {
     const o=objects[i]; o.group.position.z += speed*dt;
     o.group.rotation.y += dt*(o.type==="data"?1.2:.35);
@@ -275,6 +288,6 @@ function update(dt) {
   }
   if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)ui.toast.classList.remove("show");}
   camera.position.x=THREE.MathUtils.damp(camera.position.x,player.position.x*.08,3,dt);
-  camera.lookAt(player.position.x*.04,1,-4);
+  camera.lookAt(player.position.x*.04,1,-8);
 }
 requestAnimationFrame(animate);
