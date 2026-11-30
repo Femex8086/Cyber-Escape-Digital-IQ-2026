@@ -4,7 +4,7 @@ const viewport = document.querySelector("#viewport");
 const shell = document.querySelector(".game-shell");
 const $ = (id) => document.getElementById(id);
 const ui = {
-  score: $("score"), best: $("best"), lives: $("lives"),
+  score: $("score"), best: $("best"), lives: $("lives"), distance: $("distance"), level: $("level"),
   start: $("startScreen"), over: $("gameOverScreen"), final: $("finalScore"),
   newBest: $("newBest"), pause: $("pauseIndicator"), toast: $("toast"),
   hud: $("hud"), mission: $("missionStrip"), touch: $("touchControls")
@@ -92,6 +92,7 @@ shadow.rotation.x = -Math.PI/2; shadow.position.set(0, 0.015, 3); scene.add(shad
 
 const lanes = [-2, 0, 2];
 let lane = 1, state = "ready", score = 0, lives = 3, elapsed = 0;
+let distanceTravelled = 0, difficultyLevel = 1;
 let speed = 30, spawnClock = 0, invulnerable = 0, jumpTime = 0, slideTime = 0, lastFrame = 0;
 let objects = [], particles = [], toastTimer = 0, soundOn = false;
 let audioCtx = null;
@@ -152,15 +153,17 @@ function spawnWave() {
   // Never place a second immediate obstacle directly beside the required dodge.
   const type = roll < .22 ? "data" : roll < .49 ? "virus" : roll < .76 ? "malware" : "firewall";
   makeObstacle(type, primary, -56);
-  if (Math.random() < .2 && type !== "data") {
+  if (Math.random() < Math.min(.42, .16 + (difficultyLevel - 1) * .025) && type !== "data") {
     const free = [0,1,2].filter(n => n !== primary);
     makeObstacle("data", free[Math.floor(Math.random()*free.length)], -66);
   }
   // A separate collectible lane makes risk/reward visible without blocking every route.
-  if (Math.random() < .32) makeObstacle("data", (primary + 1 + Math.floor(Math.random()*2)) % 3, -73);
+  if (Math.random() < Math.max(.18, .32 - (difficultyLevel - 1) * .012)) makeObstacle("data", (primary + 1 + Math.floor(Math.random()*2)) % 3, -73);
 }
 function updateHUD() {
   ui.score.textContent = String(Math.floor(score)).padStart(6, "0");
+  ui.distance.textContent = Math.floor(distanceTravelled).toLocaleString() + " m";
+  ui.level.textContent = "LEVEL " + String(difficultyLevel).padStart(2, "0");
   ui.lives.textContent = "♥ ".repeat(lives).trim() + "♡ ".repeat(3-lives).trim();
 }
 function setRunning() {
@@ -171,7 +174,7 @@ function setRunning() {
 function resetWorld() {
   for (const o of objects) scene.remove(o.group); objects = [];
   for (const p of particles) scene.remove(p.mesh); particles = [];
-  score = 0; lives = 3; elapsed = 0; speed = 30; spawnClock = .65; lane = 1;
+  score = 0; lives = 3; elapsed = 0; distanceTravelled = 0; difficultyLevel = 1; speed = 30; spawnClock = .65; lane = 1;
   invulnerable = 0; jumpTime = 0; slideTime = 0; player.position.set(0,0,3);
   player.scale.set(1,1,1); updateHUD();
 }
@@ -243,10 +246,15 @@ function animate(now) {
   renderer.render(scene,camera);
 }
 function update(dt) {
-  elapsed += dt; speed = Math.min(52,30+elapsed*.42);
-  score += dt*18; updateHUD();
+  elapsed += dt;
+  // Distance is the progression source: each 250 m raises the threat level.
+  distanceTravelled += speed * dt;
+  difficultyLevel = 1 + Math.floor(distanceTravelled / 250);
+  speed = Math.min(58, 30 + (difficultyLevel - 1) * 2.5 + (distanceTravelled % 250) * .006);
+  score += dt*18;
+  updateHUD();
   spawnClock -= dt;
-  const spawnInterval = Math.max(.68,1.28-elapsed*.004);
+  const spawnInterval = Math.max(.54, 1.28 - (difficultyLevel - 1) * .075);
   if (spawnClock <= 0) { spawnWave(); spawnClock=spawnInterval; }
   const targetX=lanes[lane];
   player.position.x=THREE.MathUtils.damp(player.position.x,targetX,13,dt);
