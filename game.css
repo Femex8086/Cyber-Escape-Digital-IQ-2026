@@ -23,3 +23,8 @@
 .powerup-status.active{padding:7px 12px;border:1px solid #58e9df66;background:#061827d9;border-radius:4px}
 .powerup-guide{display:flex;justify-content:center;gap:12px;margin:-8px 0 16px;color:#9ccbd3;font:700 9px Oxanium;letter-spacing:.6px}
 @media(max-width:650px){.powerup-status{top:178px;font-size:8px}.powerup-guide{gap:7px;font-size:8px}}
+
+.hazard-guide{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 14px;margin:-7px 0 16px;color:#d6e8f0;font:700 8px Oxanium;letter-spacing:.45px}
+.hazard-guide span{padding:6px 8px;border:1px solid #ffffff18;background:#071522}
+.virus-key{color:#ff7892!important}.malware-key{color:#ca9aff!important}.firewall-key{color:#ff9b86!important}
+@media(max-width:650px){.hazard-guide{gap:5px;font-size:7px}.hazard-guide span{padding:5px 6px}.powerup-guide{flex-wrap:wrap;font-size:7px}}
